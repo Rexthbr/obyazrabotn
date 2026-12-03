@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пять карточек — обязанности на ОПО</title>
+    <style>
+        /* Белый фон страницы */
+        body {
+            background-color: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        /* Обёртка: два ряда, каждый ряд — flex по центру */
+        .cards {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .row {
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        /*
+         * Карточка. Ширина ограничена так, чтобы 3 карточки с двумя
+         * промежутками помещались в ряд: (100% - 2*gap) / 3.
+         * aspect-ratio задаёт высоту, поэтому карточка всегда видна полностью.
+         */
+        .card {
+            perspective: 1200px;
+            flex: 0 1 calc((100% - 2 * 1.5rem) / 3);
+            max-width: 280px;
+            aspect-ratio: 3 / 4;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Внутренний контейнер, который вращается */
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        /* Общие стили для обеих сторон */
+        .card-front,
+        .card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-front {
+            background-color: #ffffff;
+        }
+
+        /* Блок с номером */
+        .card-number {
+            flex: 0 0 auto;
+            text-align: center;
+            font-size: clamp(1rem, 2.2vw, 1.6rem);
+            font-weight: 700;
+            color: #1f2937;
+            padding: 0.6rem 0 0.4rem 0;
+            background-color: #ffffff;
+            border-bottom: 1px solid #f5f5f5;
+            letter-spacing: 0.02em;
+        }
+
+        /* Контейнер для изображения */
+        .card-image {
+            flex: 1 1 auto;
+            overflow: hidden;
+            background-color: #fafafa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+        }
+
+        .card-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Оборотная сторона */
+        .card-back {
+            background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%);
+            transform: rotateY(180deg);
+        }
+
+        .card-back .card-number {
+            background: transparent;
+            border-bottom: 1px solid #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* Текст на обороте */
+        .card-back-text {
+            flex: 1 1 auto;
+            padding: 1.1rem 1rem;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .card-back-text p {
+            margin: 0;
+            font-size: clamp(0.75rem, 1.4vw, 1rem);
+            line-height: 1.45;
+            font-weight: 500;
+            color: #0f172a;
+            hyphens: auto;
+            word-break: break-word;
+        }
+
+        /* Подсказка «перевернуть» */
+        .flip-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            opacity: 0.8;
+            pointer-events: none;
+            user-select: none;
+            transition: opacity 0.2s;
+        }
+
+        .card:hover .flip-hint {
+            opacity: 1;
+        }
+
+        /* На очень узких экранах уменьшаем отступы, чтобы всё влезло */
+        @media (max-width: 480px) {
+            body {
+                padding: 0.75rem;
+            }
+            .cards {
+                gap: 0.75rem;
+            }
+            .row {
+                gap: 0.75rem;
+            }
+            .card {
+                flex: 0 1 calc((100% - 2 * 0.75rem) / 3);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="cards">
+    <!-- Верхний ряд: карточки 1, 2, 3 -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 1. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="card-number">1</div>
+                    <div class="card-image">
+                        <img src="1.jpg" alt="Изображение 1" loading="lazy">
+                    </div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-number">1</div>
+                    <div class="card-back-text">
+                        <p>Соблюдать положения НПА</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 2. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="card-number">2</div>
+                    <div class="card-image">
+                        <img src="2.jpg" alt="Изображение 2" loading="lazy">
+                    </div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-number">2</div>
+                    <div class="card-back-text">
+                        <p>Проходить подготовку и аттестацию по промбезопасности</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 3. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="card-number">3</div>
+                    <div class="card-image">
+                        <img src="3.jpg" alt="Изображение 3" loading="lazy">
+                    </div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-number">3</div>
+                    <div class="card-back-text">
+                        <p>Незамедлительно извещать руководство об аварии или инциденте на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Нижний ряд: карточки 4, 5 (по центру) -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 4. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="card-number">4</div>
+                    <div class="card-image">
+                        <img src="4.jpg" alt="Изображение 4" loading="lazy">
+                    </div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-number">4</div>
+                    <div class="card-back-text">
+                        <p>Приостанавливать работу в случае аварии или инцидента на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 5. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="card-number">5</div>
+                    <div class="card-image">
+                        <img src="5.jpg" alt="Изображение 5" loading="lazy">
+                    </div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-number">5</div>
+                    <div class="card-back-text">
+                        <p>Участвовать в локализации аварии на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Переворот карточки по клику и с клавиатуры (Enter/Space)
+    document.querySelectorAll('.card').forEach(function (card) {
+        function toggleFlip() {
+            card.classList.toggle('flipped');
+        }
+
+        card.addEventListener('click', toggleFlip);
+
+        card.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+                event.preventDefault();
+                toggleFlip();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
