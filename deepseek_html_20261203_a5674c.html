@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Пять карточек — обязанности на ОПО</title>
+    <style>
+        /* Белый фон страницы */
+        body {
+            background-color: #ffffff;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding: 1.5rem;
+            box-sizing: border-box;
+        }
+
+        /* Колонка из пяти рядов */
+        .cards {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.5rem;
+        }
+
+        /* Ряд: левая карточка + правая панель */
+        .row {
+            display: flex;
+            justify-content: flex-start;
+            align-items: stretch;
+            width: 100%;
+            gap: 1.5rem;
+        }
+
+        /* === Левая карточка (цифра / текст) === */
+        .card {
+            perspective: 1200px;
+            flex: 0 0 auto;
+            width: calc((100% - 2 * 1.5rem) / 3);
+            max-width: 280px;
+            aspect-ratio: 3 / 4;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front,
+        .card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-front { background-color: #ffffff; }
+
+        .card-back {
+            background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%);
+            transform: rotateY(180deg);
+        }
+
+        .big-number {
+            flex: 1 1 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(4rem, 12vw, 9rem);
+            font-weight: 800;
+            line-height: 1;
+            color: #1f2937;
+            letter-spacing: -0.03em;
+            user-select: none;
+        }
+
+        .card-back-text {
+            flex: 1 1 auto;
+            padding: 1.1rem 1rem;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .card-back-text p {
+            margin: 0;
+            font-size: clamp(0.75rem, 1.4vw, 1rem);
+            line-height: 1.45;
+            font-weight: 500;
+            color: #0f172a;
+            hyphens: auto;
+            word-break: break-word;
+        }
+
+        .card-back-number {
+            flex: 0 0 auto;
+            text-align: center;
+            font-size: clamp(1rem, 2.2vw, 1.6rem);
+            font-weight: 700;
+            color: #64748b;
+            padding: 0.6rem 0 0.4rem 0;
+            border-bottom: 1px solid #e2e8f0;
+            letter-spacing: 0.02em;
+        }
+
+        .flip-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            opacity: 0.8;
+            pointer-events: none;
+            user-select: none;
+            transition: opacity 0.2s;
+            z-index: 2;
+        }
+
+        .card:hover .flip-hint,
+        .side-panel-card:hover .flip-hint {
+            opacity: 1;
+        }
+
+        /* === Правая панель (картинка / текст) — перевёртыш === */
+        .side-panel-card {
+            perspective: 1200px;
+            flex: 0 0 auto;
+            width: calc(2 * ((100% - 2 * 1.5rem) / 3)); /* 2 ширины левой карточки */
+            max-width: calc(2 * 280px);
+            aspect-ratio: 3 / 4;            /* та же высота, что и у левой карточки */
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .side-panel-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .side-panel-card.flipped .side-panel-inner {
+            transform: rotateY(180deg);
+        }
+
+        .side-panel-front,
+        .side-panel-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 1.25rem;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+        }
+
+        /* Лицевая сторона правой панели — с картинкой */
+        .side-panel-front {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem;
+            box-sizing: border-box;
+        }
+
+        .side-panel-front img {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+
+        /* Оборотная сторона правой панели — с текстом, без номера */
+        .side-panel-back {
+            background: linear-gradient(145deg, #f8fafc 0%, #f1f5f9 100%);
+            transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-panel-text {
+            flex: 1 1 auto;
+            padding: 1.25rem 1.4rem;
+            box-sizing: border-box;
+            overflow-y: auto;
+            text-align: left;
+        }
+
+        .side-panel-text p {
+            margin: 0;
+            font-size: clamp(0.75rem, 1.15vw, 0.95rem);
+            line-height: 1.55;
+            color: #1e293b;
+            hyphens: auto;
+            word-break: break-word;
+        }
+
+        /* Адаптив */
+        @media (max-width: 480px) {
+            body { padding: 0.75rem; }
+            .cards { gap: 0.75rem; }
+            .row { gap: 0.75rem; }
+            .card {
+                width: calc((100% - 2 * 0.75rem) / 3);
+            }
+            .side-panel-card {
+                width: calc(2 * ((100% - 2 * 0.75rem) / 3));
+            }
+            .big-number {
+                font-size: clamp(3rem, 18vw, 7rem);
+            }
+            .side-panel-text {
+                padding: 0.9rem 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="cards">
+    <!-- Ряд 1 -->
+    <div class="row">
+        <!-- Левая карточка -->
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 1. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="big-number">1</div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-back-number">1</div>
+                    <div class="card-back-text">
+                        <p>Соблюдать положения НПА</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Правая панель-перевёртыш -->
+        <div class="side-panel-card" tabindex="0" role="button" aria-label="Изображение 1. Нажмите, чтобы перевернуть">
+            <div class="side-panel-inner">
+                <div class="side-panel-front">
+                    <img src="1.jpg" alt="Изображение 1" loading="lazy">
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="side-panel-back">
+                    <div class="side-panel-text">
+                        <p>Все работники ОПО, от рабочего до руководителя, обязаны соблюдать требования законов, ФНП и технических регламентов. У каждого работника — свой список документов, которыми он должен руководствоваться при выполнении должностных обязанностей.</p>
+                        <p>Для рабочих перечень документации как правило ограничен производственными инструкциями по безопасному ведению работ и инструкциями по охране труда. Руководители и специалисты должны видеть шире и руководствоваться не только локальными инструкциями, но и нормативными документами: законами, правилами, регламентами и другими нормами федерального масштаба.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ряд 2 -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 2. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="big-number">2</div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-back-number">2</div>
+                    <div class="card-back-text">
+                        <p>Проходить подготовку и аттестацию по промбезопасности</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel-card" tabindex="0" role="button" aria-label="Изображение 2. Нажмите, чтобы перевернуть">
+            <div class="side-panel-inner">
+                <div class="side-panel-front">
+                    <img src="2.jpg" alt="Изображение 2" loading="lazy">
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="side-panel-back">
+                    <div class="side-panel-text">
+                        <p>Эту обязанность нельзя применять ко всем без разбора, так как требования к подготовке и аттестации зависят от должности и объема ответственности каждого конкретного работника. Но, если кратко: руководители и специалисты ОПО обязаны проходить аттестацию, а рабочие — проверку знаний производственных инструкций. В отношении подготовки также требования отличаются и зависят от ряда факторов: от категории работника, объема его обязанностей и отраслевых особенностей. В последующих уроках мы подробнее разберем эти требования, а пока вы должны усвоить следующее: если к работнику ОПО применяются какие-то требования законодательства в части обучения или проверки знаний, то он должен их соблюдать. В противном случае, работодатель должен отстранить его от работы и даже уволить.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ряд 3 -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 3. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="big-number">3</div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-back-number">3</div>
+                    <div class="card-back-text">
+                        <p>Незамедлительно извещать руководство об аварии или инциденте на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel-card" tabindex="0" role="button" aria-label="Изображение 3. Нажмите, чтобы перевернуть">
+            <div class="side-panel-inner">
+                <div class="side-panel-front">
+                    <img src="3.jpg" alt="Изображение 3" loading="lazy">
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="side-panel-back">
+                    <div class="side-panel-text">
+                        <p>Обычно порядок извещения об аварии или инциденте прописывают в плане мероприятий по локализации и ликвидации аварий (ПМЛА) или в отдельной инструкции. Эти документы должны быть выданы на рабочие места персонала, а работники должны ознакомиться с ними под роспись. Как правило, обязанность сообщать обо всех нештатных ситуациях руководителю, прописывают для любого работника, не только для работников ОПО. Например, каждый работник организации обязан сообщить о пожаре, задымлении, взрыве, несчастном случае или другой любой нештатной ситуации в соответствующие службы реагирования и своему руководителя.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ряд 4 -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 4. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="big-number">4</div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-back-number">4</div>
+                    <div class="card-back-text">
+                        <p>Приостанавливать работу в случае аварии или инцидента на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel-card" tabindex="0" role="button" aria-label="Изображение 4. Нажмите, чтобы перевернуть">
+            <div class="side-panel-inner">
+                <div class="side-panel-front">
+                    <img src="4.jpg" alt="Изображение 4" loading="lazy">
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="side-panel-back">
+                    <div class="side-panel-text">
+                        <p>Дать указание приостановить работы на ОПО может не каждый работник, это зона ответственности должностных лиц. Список таких работников, а также порядок их действий, как и в предыдущем случае, прописывают в производственных инструкциях или иных локальных документах организации.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ряд 5 -->
+    <div class="row">
+        <div class="card" tabindex="0" role="button" aria-label="Карточка 5. Нажмите, чтобы перевернуть">
+            <div class="card-inner">
+                <div class="card-front">
+                    <div class="big-number">5</div>
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="card-back">
+                    <div class="card-back-number">5</div>
+                    <div class="card-back-text">
+                        <p>Участвовать в локализации аварии на ОПО</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="side-panel-card" tabindex="0" role="button" aria-label="Изображение 5. Нажмите, чтобы перевернуть">
+            <div class="side-panel-inner">
+                <div class="side-panel-front">
+                    <img src="5.jpg" alt="Изображение 5" loading="lazy">
+                    <span class="flip-hint">↻ нажмите</span>
+                </div>
+                <div class="side-panel-back">
+                    <div class="side-panel-text">
+                        <p>Не каждый работник участвует в локализации аварии. Некоторым достаточно оперативно эвакуироваться с рабочего места. Порядок действий и списки работников, участвующих в локализации и ликвидации аварии на ОПО, организация указывает в ПМЛА и других локальных документах.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Переворот карточек (и левых, и правых) по клику и с клавиатуры
+    document.querySelectorAll('.card, .side-panel-card').forEach(function (el) {
+        function toggleFlip() {
+            el.classList.toggle('flipped');
+        }
+
+        el.addEventListener('click', toggleFlip);
+
+        el.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+                event.preventDefault();
+                toggleFlip();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
